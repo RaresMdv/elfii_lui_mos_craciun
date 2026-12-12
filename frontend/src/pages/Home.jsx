@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client.js';
+import AppBar from '../components/AppBar.jsx';
 import LetterCard from '../components/LetterCard.jsx';
 import Pagination from '../components/Pagination.jsx';
 import Spinner from '../components/Spinner.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import { formatEventDate } from '../utils/format.js';
 
 const PAGE_SIZE = 9;
 
@@ -20,6 +22,12 @@ export default function Home() {
   const [openId, setOpenId] = useState(null);
   const [claimingId, setClaimingId] = useState(null);
   const [loginPromptId, setLoginPromptId] = useState(null);
+  const [events, setEvents] = useState([]);
+
+  // Evenimentele apropiate sunt publice; dacă nu se încarcă, pagina funcționează normal fără ele.
+  useEffect(() => {
+    api.listEvents({ upcomingOnly: true, limit: 3 }).then(setEvents).catch(() => {});
+  }, []);
 
   const load = useCallback(async (p) => {
     setLoading(true);
@@ -92,6 +100,28 @@ export default function Home() {
           </p>
         )}
       </section>
+
+      <AppBar />
+
+      {events.length > 0 && (
+        <section className="events-strip" aria-label="Evenimente apropiate">
+          <div className="events-strip__head">
+            <h2>Evenimente apropiate</h2>
+            <Link to="/events">Vezi toate →</Link>
+          </div>
+          <ul className="events-strip__list">
+            {events.map((ev) => (
+              <li key={ev.id}>
+                <Link to="/events" className="events-strip__item">
+                  <span className="events-strip__date">{formatEventDate(ev.data)}</span>
+                  <strong>{ev.title}</strong>
+                  <span className="muted">{ev.locatie}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {error && (
         <div className="notice notice--error" role="alert">

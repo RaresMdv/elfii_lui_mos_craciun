@@ -256,3 +256,54 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ============ Evenimente ============ */
+.events__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+.events__head h1 { margin-bottom: 4px; }
+.events__section { margin: 28px 0 14px; }
+.events__list { display: grid; gap: 16px; }
+.event { display: grid; grid-template-columns: 76px 1fr; gap: 18px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); padding: 18px; }
+.event--past { opacity: .62; box-shadow: none; }
+.event__date { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 76px; border-radius: var(--r-md); background: var(--spruce); color: #fff; line-height: 1; }
+.event__date b { font-family: var(--font-display); font-weight: 400; font-size: 1.9rem; }
+.event__date span { margin-top: 4px; font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--gold); }
+.event--past .event__date { background: var(--muted); }
+.event__body h3 { margin-bottom: 4px; }
+.event__when { margin: 0; font-weight: 600; text-transform: capitalize; }
+.event__where { margin: 2px 0 10px; color: var(--muted); }
+.event__desc { white-space: pre-wrap; margin-bottom: 8px; }
+.event__admin { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.btn--compact { padding: 6px 12px; font-size: .88rem; }
+
+.events-strip { margin-bottom: 32px; padding: 18px 20px; background: var(--spruce); color: #fff; border-radius: var(--r-md); border-bottom: 4px solid var(--gold); }
+.events-strip__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.events-strip__head h2 { color: #fff; margin: 0; font-size: 1.2rem; }
+.events-strip__head a { color: var(--gold); font-weight: 600; text-decoration: none; }
+.events-strip__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.events-strip__item { display: flex; flex-direction: column; gap: 2px; height: 100%; padding: 12px 14px; border-radius: var(--r-sm); background: rgba(255,255,255,.09); color: #fff; text-decoration: none; }
+.events-strip__item:hover { background: rgba(255,255,255,.17); color: #fff; }
+.events-strip__item .muted { color: rgba(255,255,255,.7); }
+.events-strip__date { font-size: .8rem; color: var(--gold); font-weight: 600; text-transform: capitalize; }
+
+/* ============ Renunțare scrisoare (profil) ============ */
+.btn--small-block { margin-top: 12px; padding: 7px 14px; font-size: .88rem; }
+.my-letter__confirm { margin-top: 12px; padding: 12px 14px; background: var(--danger-bg); border-radius: var(--r-sm); }
+.my-letter__confirm p { margin-bottom: 10px; }
+.my-letter__confirm-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+@media (max-width: 640px) {
+  .event { grid-template-columns: 1fr; }
+  .event__date { flex-direction: row; gap: 8px; height: auto; padding: 10px; justify-content: flex-start; }
+  .event__date span { margin-top: 0; }
+}
+
+/* ============ Bara de acces rapid (prima pagină) ============ */
+.appbar { display: flex; gap: 12px; margin-bottom: 28px; padding-bottom: 4px; overflow-x: auto; scroll-snap-type: x proximity; }
+.appbar__item { flex: 1 0 168px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; scroll-snap-align: start; background: var(--paper); border: 1.5px solid var(--line); border-radius: var(--r-md); color: var(--ink); text-decoration: none; transition: border-color .15s, transform .15s, background-color .15s; }
+.appbar__item:hover { border-color: var(--spruce); transform: translateY(-2px); color: var(--ink); }
+.appbar__item.active { background: var(--spruce); border-color: var(--spruce); color: #fff; }
+.appbar__icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--holly); color: #fff; font-size: 1.1rem; }
+.appbar__item.active .appbar__icon { background: var(--gold); color: var(--spruce-deep); }
+.appbar__text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.appbar__text small { color: var(--muted); }
+.appbar__item.active .appbar__text small { color: rgba(255,255,255,.75); }

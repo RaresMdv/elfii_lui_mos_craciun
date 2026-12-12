@@ -54,3 +54,12 @@ class LetterService:
         self.repo.release_expired_claims()
         letters = self.repo.get_by_user(user_id)
         return [self._to_out(item) for item in letters]
+
+    def cancel_letter(self, letter_id: int, user_id: int) -> dict:
+        self.repo.release_expired_claims()
+        if not self.repo.cancel_claim_by_user(letter_id, user_id):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Nu poți renunța: scrisoarea nu este rezervată de tine sau a fost deja livrată"
+            )
+        return {"message": "Ai renunțat la scrisoare. Ea este din nou disponibilă pe site."}

@@ -50,3 +50,24 @@ export function formatRemaining(ms) {
   const s = String(total % 60).padStart(2, '0');
   return `${days > 0 ? `${days}z ` : ''}${h}:${m}:${s}`;
 }
+
+export function formatEventDate(value) {
+  const d = parseDate(value);
+  if (!d) return '—';
+  return d.toLocaleString('ro-RO', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/** ISO din backend -> valoare pentru <input type="datetime-local"> (ora locală a browserului). */
+export function toDatetimeLocal(value) {
+  const d = parseDate(value);
+  if (!d) return '';
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}

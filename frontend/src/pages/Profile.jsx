@@ -53,8 +53,11 @@ function PasswordForm() {
 }
 
 function MyLetters() {
+  const toast = useToast();
   const [letters, setLetters] = useState(null);
   const [error, setError] = useState('');
+  const [confirmId, setConfirmId] = useState(null);
+  const [cancelingId, setCancelingId] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -68,6 +71,20 @@ function MyLetters() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const cancel = async (letter) => {
+    setCancelingId(letter.id);
+    try {
+      await api.cancelLetter(letter.id);
+      toast.success(`Ai renunțat la scrisoarea lui ${letter.nume}. Este din nou disponibilă pe site.`);
+      setConfirmId(null);
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setCancelingId(null);
+      await load(); // reîncarcă oricum: starea poate fi schimbată între timp (expirare, recepționer)
+    }
+  };
 
   if (error) return <div className="notice notice--error" role="alert">{error}</div>;
   if (!letters) return <Spinner />;
@@ -103,6 +120,23 @@ function MyLetters() {
               </span>
               <span className="muted">Expiră pe {formatDateTime(parseDate(l.expires_at))}</span>
             </div>
+            {confirmId === l.id ? (
+              <div className="my-letter__confirm" role="alertdialog" aria-label="Confirmă renunțarea">
+                <p>Sigur renunți la scrisoarea lui {l.nume}? Ea va reapărea pe site pentru ceilalți elfi.</p>
+                <div className="my-letter__confirm-actions">
+                  <button type="button" className="btn btn--danger" disabled={cancelingId === l.id} onClick={() => cancel(l)}>
+                    {cancelingId === l.id ? 'Se anulează…' : 'Da, renunț'}
+                  </button>
+                  <button type="button" className="btn btn--outline" disabled={cancelingId === l.id} onClick={() => setConfirmId(null)}>
+                    Nu, o păstrez
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className="btn btn--danger-outline btn--small-block" onClick={() => setConfirmId(l.id)}>
+                Renunță la scrisoare
+              </button>
+            )}
           </li>
         ))}
         {done.map((l) => (

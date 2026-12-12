@@ -154,3 +154,28 @@ class LetterRepository:
             )
             return [Letter(**row) for row in cur.fetchall()]
 
+    def cancel_claim_by_user(self, letter_id: int, user_id: int) -> bool:
+        """Elful renunță la propria rezervare; scrisoarea revine pe site."""
+        with get_db_cursor() as cur:
+            cur.execute(
+                """
+                UPDATE letters
+                SET status = 'unclaimed', user_id = NULL, claimed_at = NULL
+                WHERE id = %s AND user_id = %s AND status = 'claimed'
+                """,
+                (letter_id, user_id)
+            )
+            return cur.rowcount > 0
+
+    def extend_claim(self, letter_id: int) -> bool:
+        """Mută claimed_at cu 24h mai târziu => expirarea (claimed_at + 3 zile) se amână cu 24h."""
+        with get_db_cursor() as cur:
+            cur.execute(
+                """
+                UPDATE letters
+                SET claimed_at = claimed_at + INTERVAL '24 hours'
+                WHERE id = %s AND status = 'claimed'
+                """,
+                (letter_id,)
+            )
+            return cur.rowcount > 0

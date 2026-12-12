@@ -73,6 +73,19 @@ export const api = {
   getLetter: (id) => request(`/letters/${id}`, { auth: false }),
   myLetters: () => request('/letters/my'),
   claimLetter: (id) => request(`/letters/${id}/claim`, { method: 'POST' }),
+  cancelLetter: (id) => request(`/letters/${id}/cancel`, { method: 'POST' }),
+
+  // --- Evenimente (citire publică, scriere doar superadmin)
+  listEvents: ({ upcomingOnly = false, limit } = {}) => {
+    const q = new URLSearchParams();
+    if (upcomingOnly) q.set('upcoming_only', 'true');
+    if (limit) q.set('limit', String(limit));
+    const qs = q.toString();
+    return request(`/events${qs ? `?${qs}` : ''}`, { auth: false });
+  },
+  createEvent: (data) => request('/events', { method: 'POST', body: data }),
+  updateEvent: (id, data) => request(`/events/${id}`, { method: 'PUT', body: data }),
+  deleteEvent: (id) => request(`/events/${id}`, { method: 'DELETE' }),
 
   // --- Admin (Moș Crăciun)
   adminLetters: () => request('/admin/letters'),
