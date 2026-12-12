@@ -3,7 +3,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from core.migrations import ensure_schema
 from core.seed import seed_superadmin
-from routers import auth_router, admin_router, letter_router, reception_router, event_router
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 from routers import auth_router, admin_router, letter_router, reception_router, event_router, need_router

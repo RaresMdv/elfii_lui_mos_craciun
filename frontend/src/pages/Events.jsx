@@ -1,89 +1,41 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api/client.js';
-import Modal from '../components/Modal.jsx';
+import EventForm from '../components/EventForm.jsx';
 import Spinner from '../components/Spinner.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
-import { formatEventDate, parseDate, toDatetimeLocal } from '../utils/format.js';
+import { EVENT_STATUS_LABELS, formatEventRange, parseDate } from '../utils/format.js';
 
-const EMPTY = { title: '', descriere: '', locatie: '', data: '' };
+const PAGE_SIZE = 10;
 
-function EventForm({ event, onSaved, onClose }) {
-  const toast = useToast();
-  const [values, setValues] = useState(
-    event
-      ? { title: event.title, descriere: event.descriere, locatie: event.locatie, data: toDatetimeLocal(event.data) }
-      : EMPTY,
-  );
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const set = (k) => (e) => setValues((v) => ({ ...v, [k]: e.target.value }));
+const TABS = [
+  { key: 'present', label: 'Actuale', empty: 'Nu există evenimente programate acum.' },
+  { key: 'past', label: 'Trecute', empty: 'Nu există încă evenimente încheiate.' },
+];
 
-  const submit = async (e) => {
-    e.preventDefault();
-    setError('');
-    const when = new Date(values.data);
-    if (Number.isNaN(when.getTime())) return setError('Alege o dată și o oră valide.');
-    const payload = {
-      title: values.title.trim(),
-      descriere: values.descriere.trim(),
-      locatie: values.locatie.trim(),
-      data: when.toISOString(), // include fusul orar, deci nu depindem de setările serverului
-    };
-    setBusy(true);
-    try {
-      if (event) await api.updateEvent(event.id, payload);
-      else await api.createEvent(payload);
-      toast.success(event ? 'Evenimentul a fost actualizat.' : 'Evenimentul a fost creat.');
-      onSaved();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
+const isStaff = (user) => ['superadmin', 'moderator'].includes(user?.role);
 
-  return (
-    <Modal title={event ? 'Editează evenimentul' : 'Eveniment nou'} onClose={onClose}>
-      <form className="form" onSubmit={submit}>
-        {error && <div className="notice notice--error" role="alert">{error}</div>}
-        <label>
-          Titlu
-          <input value={values.title} onChange={set('title')} maxLength={150} required autoFocus />
-        </label>
-        <label>
-          Locație
-          <input value={values.locatie} onChange={set('locatie')} maxLength={200} required />
-        </label>
-        <label>
-          Data și ora
-          <input type="datetime-local" value={values.data} onChange={set('data')} required />
-        </label>
-        <label>
-          Descriere
-          <textarea rows={4} value={values.descriere} onChange={set('descriere')} required />
-        </label>
-        <button className="btn btn--holly" disabled={busy}>
-          {busy ? 'Se salvează…' : event ? 'Salvează modificările' : 'Creează evenimentul'}
-        </button>
-      </form>
-    </Modal>
-  );
-}
-
-function EventCard({ event, isAdmin, past, onEdit, onDelete, deleting, confirming, setConfirming }) {
+function EventCard({ event, isAdmin, onEdit, onDelete, deleting, confirming, setConfirming }) {
   const d = parseDate(event.data);
   return (
-    <article className={`event ${past ? 'event--past' : ''}`}>
+    <article className={`event event--${event.status}`}>
       <div className="event__date" aria-hidden="true">
         <b>{d ? d.getDate() : '—'}</b>
         <span>{d ? d.toLocaleString('ro-RO', { month: 'short' }) : ''}</span>
+        {d && <span>{d.getFullYear()}</span>}
       </div>
       <div className="event__body">
-        <h3>{event.title}</h3>
-        <p className="event__when">{formatEventDate(event.data)}</p>
+        <div className="event__title-row">
+          <h3>
+            <Link to={`/events/${event.id}`}>{event.title}</Link>
+          </h3>
+          <span className={`badge badge--event-${event.status}`}>{EVENT_STATUS_LABELS[event.status]}</span>
+        </div>
+        <p className="event__when">{formatEventRange(event.data, event.data_sfarsit)}</p>
         <p className="event__where">📍 {event.locatie}</p>
-        <p className="event__desc">{event.descriere}</p>
+        <p className="event__desc event__desc--clamp">{event.descriere}</p>
+        <Link to={`/events/${event.id}`} className="event__more">Detalii →</Link>
 
         {isAdmin &&
           (confirming ? (
@@ -99,10 +51,13 @@ function EventCard({ event, isAdmin, past, onEdit, onDelete, deleting, confirmin
           ) : (
             <div className="event__admin">
               <button type="button" className="link-btn" onClick={onEdit}>Editează</button>
-              <button type="button" className="link-btn link-btn--danger" onClick={() => setConfirming(event.id)}>Șterge</button>
+              <button type="button" className="link-btn link-btn--danger" onClick={() => setConfirming(event.id)}>
+                Șterge
+              </button>
             </div>
           ))}
       </div>
+      {event.image_url && <img className="event__thumb" src={event.image_url} alt="" loading="lazy" />}
     </article>
   );
 }
@@ -110,26 +65,59 @@ function EventCard({ event, isAdmin, past, onEdit, onDelete, deleting, confirmin
 export default function Events() {
   const { user } = useAuth();
   const toast = useToast();
-  const isAdmin = ['superadmin', 'moderator'].includes(user?.role);
+  const isAdmin = isStaff(user);
 
-  const [events, setEvents] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const period = searchParams.get('tab') === 'past' ? 'past' : 'present';
+  const tab = TABS.find((t) => t.key === period);
+
+  const [items, setItems] = useState(null);
+  const [total, setTotal] = useState(0);
+  const [counts, setCounts] = useState({ present: null, past: null });
   const [error, setError] = useState('');
+  const [loadingMore, setLoadingMore] = useState(false);
   const [editing, setEditing] = useState(null); // null | 'new' | event
   const [confirmId, setConfirmId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
 
+  // Încarcă prima pagină din tab-ul curent + numărul de evenimente din fiecare tab
   const load = useCallback(async () => {
+    setError('');
     try {
-      setEvents(await api.listEvents());
-      setError('');
+      const [current, other] = await Promise.all([
+        api.listEvents({ period, limit: PAGE_SIZE }),
+        api.listEvents({ period: period === 'past' ? 'present' : 'past', limit: 1 }),
+      ]);
+      setItems(current.items);
+      setTotal(current.total);
+      setCounts(
+        period === 'past'
+          ? { past: current.total, present: other.total }
+          : { present: current.total, past: other.total },
+      );
     } catch (e) {
       setError(e.message);
     }
-  }, []);
+  }, [period]);
 
   useEffect(() => {
+    setItems(null);
+    setConfirmId(null);
     load();
   }, [load]);
+
+  const loadMore = async () => {
+    setLoadingMore(true);
+    try {
+      const res = await api.listEvents({ period, limit: PAGE_SIZE, offset: items.length });
+      setItems((prev) => [...prev, ...res.items.filter((e) => !prev.some((p) => p.id === e.id))]);
+      setTotal(res.total);
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const remove = async (ev) => {
     setDeletingId(ev.id);
@@ -145,24 +133,6 @@ export default function Events() {
     }
   };
 
-  const now = Date.now();
-  const upcoming = (events || []).filter((e) => (parseDate(e.data)?.getTime() ?? 0) >= now);
-  const past = (events || []).filter((e) => (parseDate(e.data)?.getTime() ?? 0) < now).reverse();
-
-  const renderCard = (ev, isPast) => (
-    <EventCard
-      key={ev.id}
-      event={ev}
-      past={isPast}
-      isAdmin={isAdmin}
-      onEdit={() => setEditing(ev)}
-      onDelete={() => remove(ev)}
-      deleting={deletingId === ev.id}
-      confirming={confirmId === ev.id}
-      setConfirming={setConfirmId}
-    />
-  );
-
   return (
     <div className="events">
       <div className="events__head">
@@ -177,6 +147,22 @@ export default function Events() {
         )}
       </div>
 
+      <div className="tabs" role="tablist" aria-label="Filtru evenimente">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={period === t.key}
+            className={`tabs__tab ${period === t.key ? 'tabs__tab--active' : ''}`}
+            onClick={() => setSearchParams(t.key === 'past' ? { tab: 'past' } : {}, { replace: true })}
+          >
+            {t.label}
+            {counts[t.key] !== null && <span className="tabs__count">{counts[t.key]}</span>}
+          </button>
+        ))}
+      </div>
+
       {error && (
         <div className="notice notice--error" role="alert">
           {error}
@@ -184,27 +170,42 @@ export default function Events() {
         </div>
       )}
 
-      {!events && !error && <Spinner />}
+      {!items && !error && <Spinner />}
 
-      {events && events.length === 0 && (
+      {items && items.length === 0 && (
         <div className="empty">
-          <h2>Niciun eveniment deocamdată</h2>
-          <p>{isAdmin ? 'Creează primul eveniment cu butonul de mai sus.' : 'Revino curând pentru noutăți.'}</p>
+          <h2>{tab.empty}</h2>
+          <p>
+            {isAdmin && period === 'present'
+              ? 'Adaugă un eveniment cu butonul „Eveniment nou”.'
+              : 'Revino curând pentru noutăți.'}
+          </p>
         </div>
       )}
 
-      {upcoming.length > 0 && (
-        <section>
-          <h2 className="events__section">Urmează</h2>
-          <div className="events__list">{upcoming.map((e) => renderCard(e, false))}</div>
-        </section>
+      {items && items.length > 0 && (
+        <div className="events__list">
+          {items.map((ev) => (
+            <EventCard
+              key={ev.id}
+              event={ev}
+              isAdmin={isAdmin}
+              onEdit={() => setEditing(ev)}
+              onDelete={() => remove(ev)}
+              deleting={deletingId === ev.id}
+              confirming={confirmId === ev.id}
+              setConfirming={setConfirmId}
+            />
+          ))}
+        </div>
       )}
 
-      {past.length > 0 && (
-        <section>
-          <h2 className="events__section">Evenimente trecute</h2>
-          <div className="events__list">{past.map((e) => renderCard(e, true))}</div>
-        </section>
+      {items && items.length < total && (
+        <div className="events__more">
+          <button type="button" className="btn btn--outline" disabled={loadingMore} onClick={loadMore}>
+            {loadingMore ? 'Se încarcă…' : `Arată mai multe (${total - items.length} rămase)`}
+          </button>
+        </div>
       )}
 
       {editing && (

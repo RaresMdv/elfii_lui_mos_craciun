@@ -10,6 +10,7 @@ import Profile from './pages/Profile.jsx';
 import Crud from './pages/Crud.jsx';
 import FindLetter from './pages/FindLetter.jsx';
 import Events from './pages/Events.jsx';
+import EventDetail from './pages/EventDetail.jsx';
 
 export default function App() {
   const { loading } = useAuth();
@@ -22,6 +23,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/events" element={<Events />} />
+          <Route path="/events/:eventId" element={<EventDetail />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route

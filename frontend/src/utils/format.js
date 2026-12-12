@@ -1,5 +1,6 @@
 export const ROLE_LABELS = {
   user: 'Elf',
+  moderator: 'Moderator',
   receptioner: 'Recepționer',
   superadmin: 'Moș Crăciun',
 };
@@ -62,6 +63,28 @@ export function formatEventDate(value) {
     hour: '2-digit',
     minute: '2-digit',
   });
+}
+
+const capitalize = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+
+export const EVENT_STATUS_LABELS = {
+  upcoming: 'Urmează',
+  ongoing: 'În desfășurare',
+  past: 'Încheiat',
+};
+
+/** Interval complet: „sâmbătă, 20 decembrie 2026, 10:00 – 14:00” sau cu ambele date dacă diferă ziua. */
+export function formatEventRange(start, end) {
+  const s = parseDate(start);
+  if (!s) return '—';
+  const startText = capitalize(formatEventDate(start));
+  const e = parseDate(end);
+  if (!e) return startText;
+  const sameDay = s.toDateString() === e.toDateString();
+  const endText = sameDay
+    ? e.toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })
+    : formatEventDate(end);
+  return `${startText} – ${endText}`;
 }
 
 /** ISO din backend -> valoare pentru <input type="datetime-local"> (ora locală a browserului). */
