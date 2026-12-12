@@ -1,6 +1,6 @@
 export const ROLE_LABELS = {
   user: 'Elf',
-  receptioner: 'Recepționer',
+  receptionist: 'Receptionist',
   superadmin: 'Moș Crăciun',
 };
 

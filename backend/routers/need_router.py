@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends
-from core.security import get_current_user, require_staff
+from core.security import get_current_user, require_superadmin
 from domain.need import NeedCreate, NeedDonate, NeedOut, NeedUpdate
 from domain.user import User
 from repositories.need_repository import NeedRepository
@@ -19,7 +19,7 @@ def list_needs(repo: NeedRepository = Depends(get_repo)):
 @router.post("", response_model=NeedOut, status_code=201)
 def create_need(
     data: NeedCreate,
-    _: User = Depends(require_staff),
+    _: User = Depends(require_superadmin),
     repo: NeedRepository = Depends(get_repo),
 ):
     return repo.create(data)
@@ -29,7 +29,7 @@ def create_need(
 def update_need(
     need_id: int,
     data: NeedUpdate,
-    _: User = Depends(require_staff),
+    _: User = Depends(require_superadmin),
     repo: NeedRepository = Depends(get_repo),
 ):
     return repo.update(need_id, data)
@@ -38,7 +38,7 @@ def update_need(
 @router.delete("/{need_id}", status_code=204)
 def delete_need(
     need_id: int,
-    _: User = Depends(require_staff),
+    _: User = Depends(require_superadmin),
     repo: NeedRepository = Depends(get_repo),
 ):
     repo.delete(need_id)

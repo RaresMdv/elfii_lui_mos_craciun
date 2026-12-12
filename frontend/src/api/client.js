@@ -98,7 +98,7 @@ export const api = {
     donateNeed: (id, cantitate = 1) =>
         request(`/needs/${id}/donate`, {method: 'POST', body: {cantitate}}),
 
-    // --- Admin & Moderator
+    // --- Admin (Moș Crăciun)
     adminLetters: () => request('/admin/letters'),
     uploadLetterOcr: (file) => {
         const formData = new FormData();
@@ -112,7 +112,7 @@ export const api = {
     setUserRole: (userId, role) => request(`/admin/users/${userId}/role`, {method: 'PATCH', body: {role}}),
 
     // --- Recepționer
-    receptionOrders: () => request('/receptioner/orders'),
+    receptionOrders: () => request('/receptionist/orders'),
     receptionAction: (id, action) =>
-        request(`/receptioner/orders/${id}`, {method: 'PATCH', body: {action}}),
+        request(`/receptionist/orders/${id}`, {method: 'PATCH', body: {action}}),
 };

@@ -18,7 +18,7 @@ function buildItems(user) {
 
   items.push({ to: `/profile/${user.id}`, icon: '☺', label: 'Profilul meu', hint: user.role === 'user' ? 'Scrisorile mele' : 'Contul meu' });
   if (user.role === 'superadmin') items.push({ to: '/crud', icon: '⚙', label: 'Administrare', hint: 'Scrisori și utilizatori' });
-  if (user.role === 'receptioner') items.push({ to: '/find-letter', icon: '⌕', label: 'Caută scrisoare', hint: 'După ID' });
+  if (user.role === 'receptionist') items.push({ to: '/find-letter', icon: '⌕', label: 'Caută scrisoare', hint: 'După ID' });
   return items;
 }
 

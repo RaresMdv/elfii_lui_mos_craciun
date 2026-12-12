@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      /* aplică tema salvată înainte de prima afișare, ca să nu apară un „flash” de temă greșită */
+      try { if (localStorage.getItem("elfii_theme") === "christmas") document.documentElement.dataset.theme = "christmas"; } catch (e) {}
+    </script>
     <title>Elfii lui Moș Crăciun</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

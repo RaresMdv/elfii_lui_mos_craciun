@@ -42,21 +42,13 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(bearer_
     return user
 
 
-def require_receptioner(current_user: User = Depends(get_current_user)) -> User:
-    if current_user.role != UserRole.RECEPTIONER:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acces permis doar recepționerilor")
+def require_receptionist(current_user: User = Depends(get_current_user)) -> User:
+    if current_user.role != UserRole.RECEPTIONIST:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acces permis doar receptioniștilor")
     return current_user
 
 
 def require_superadmin(current_user: User = Depends(get_current_user)) -> User:
     if current_user.role != UserRole.SUPERADMIN:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acces permis doar administratorului")
-    return current_user
-
-def require_staff(current_user: User = Depends(get_current_user)) -> User:
-    if current_user.role not in (UserRole.SUPERADMIN, UserRole.MODERATOR):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Acces permis doar administratorilor și moderatorilor."
-        )
     return current_user

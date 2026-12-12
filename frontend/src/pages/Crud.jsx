@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { BASE_URL, api } from '../api/client.js';
 import Modal from '../components/Modal.jsx';
 import Spinner from '../components/Spinner.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { STATUS_LABELS, genderLabel } from '../utils/format.js';
 
@@ -15,8 +14,7 @@ const NEED_CATEGORIES = ['Haine', 'Încălțăminte', 'Jucării', 'Rechizite', '
 
 const ROLE_LABELS = {
   user: 'Elf',
-  moderator: 'Moderator',
-  receptioner: 'Recepționer',
+  receptionist: 'Receptionist',
 };
 
 function useSubmit(onDone) {
@@ -40,7 +38,7 @@ function useSubmit(onDone) {
 function ModifyCredentialsForm({ onDone }) {
   const toast = useToast();
   const [username, setUsername] = useState('');
-  const [role, setRole] = useState('moderator');
+  const [role, setRole] = useState('receptionist');
   const { busy, error, run } = useSubmit(onDone);
 
   const submit = (e) => {
@@ -67,8 +65,7 @@ function ModifyCredentialsForm({ onDone }) {
         Rol nou
         <select value={role} onChange={(e) => setRole(e.target.value)}>
           <option value="user">Elf</option>
-          <option value="moderator">Moderator</option>
-          <option value="receptioner">Recepționer</option>
+          <option value="receptionist">Receptionist</option>
         </select>
       </label>
       <button className="btn btn--holly" disabled={busy}>{busy ? 'Se aplică…' : 'Aplică'}</button>
@@ -346,7 +343,7 @@ function AddNeedForm({ onDone }) {
 }
 
 const ALL_ACTIONS = [
-  { key: 'credentials', title: 'Modifică credențiale', desc: 'Fă un utilizator elf, moderator sau recepționer.', Form: ModifyCredentialsForm, superadminOnly: true },
+  { key: 'credentials', title: 'Modifică credențiale', desc: 'Fă un utilizator elf sau receptionist.', Form: ModifyCredentialsForm },
   { key: 'add', title: 'Adaugă scrisoare', desc: 'Încarcă o poză OCR sau adaugă manual o scrisoare.', Form: AddLetterForm },
   { key: 'modify', title: 'Modifică scrisoare', desc: 'Corectează nume, vârstă, gen sau descriere.', Form: ModifyLetterForm },
   { key: 'erase', title: 'Șterge scrisoare', desc: 'Elimină o scrisoare din baza de date.', Form: EraseLetterForm },
@@ -354,13 +351,12 @@ const ALL_ACTIONS = [
 ];
 
 export default function Crud() {
-  const { user } = useAuth();
   const toast = useToast();
   const [active, setActive] = useState(null);
   const [letters, setLetters] = useState(null);
   const [needs, setNeeds] = useState(null);
 
-  const actions = ALL_ACTIONS.filter((a) => !a.superadminOnly || user?.role === 'superadmin');
+  const actions = ALL_ACTIONS; // pagina e accesibilă doar superadminului (vezi ProtectedRoute)
 
   const loadAll = useCallback(async () => {
     try {

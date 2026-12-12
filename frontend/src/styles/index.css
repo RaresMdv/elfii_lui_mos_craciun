@@ -15,6 +15,8 @@
   --accent: #2f54eb;
   --accent-dark: #213fc0;
   --accent-soft: #eef2ff;
+  --focus: rgba(47, 84, 235, 0.45);
+  --focus-soft: rgba(47, 84, 235, 0.18);
 
   --danger: #c0392b;
   --danger-dark: #992d22;
@@ -59,10 +61,11 @@ p { margin: 0 0 0.8em; }
 a { color: var(--accent); }
 a:hover { color: var(--accent-dark); }
 button, input, select, textarea { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid rgba(47, 84, 235, 0.45); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .muted { color: var(--muted); font-size: 0.92rem; }
 
-.page { max-width: 1120px; margin: 0 auto; padding: 32px 20px 72px; overflow-x: clip; }
+.page { max-width: 1120px; width: 100%; margin: 0 auto; padding: 32px 20px 72px; overflow-x: clip; flex: 1 0 auto; }
+#root { min-height: 100vh; display: flex; flex-direction: column; }
 
 /* ============ Buttons ============ */
 .btn {
@@ -212,7 +215,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .form input, .form select, .form textarea {
   padding: 10px 12px; border: 1.5px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); font-weight: 400; width: 100%;
 }
-.form input:focus, .form select:focus, .form textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47, 84, 235, 0.18); }
+.form input:focus, .form select:focus, .form textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-soft); }
 .form textarea { resize: vertical; }
 .form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .form__row--end { align-items: end; grid-template-columns: 1fr auto; }
@@ -244,7 +247,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .badge--completed { background: var(--ok-bg); color: var(--ok); border-color: #b4dcc5; }
 .badge--unclaimed { background: var(--bg); }
 .badge--role-superadmin { background: var(--ink); color: #fff; border-color: var(--ink); }
-.badge--role-receptioner { background: var(--accent-soft); color: var(--accent-dark); border-color: #c7d2fe; }
+.badge--role-receptionist { background: var(--accent-soft); color: var(--accent-dark); border-color: #c7d2fe; }
 
 /* ============ Profile ============ */
 .profile__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
@@ -340,16 +343,56 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .appbar__text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
 .appbar__text small { color: var(--muted); }
 
+/* ============ Footer ============ */
+.footer { flex: none; background: var(--surface); border-top: 1px solid var(--line); color: var(--ink); }
+.footer__inner { max-width: 1120px; margin: 0 auto; padding: 36px 20px 24px; display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 28px; }
+.footer__brand { display: block; font-size: 1.1rem; margin-bottom: 6px; }
+.footer__tagline { margin: 0; color: var(--muted); max-width: 32ch; }
+.footer__title { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 10px; font-family: var(--font-body); font-weight: 700; }
+.footer__phone { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 600; text-decoration: none; }
+.footer__phone:hover { color: var(--accent); }
+.footer__social { display: flex; gap: 10px; }
+.footer__social a { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid var(--line-strong); color: var(--ink); transition: background-color .15s, color .15s, border-color .15s, transform .15s; }
+.footer__social a:hover { background: var(--ink); border-color: var(--ink); color: #fff; transform: translateY(-2px); }
+.footer__bottom { max-width: 1120px; margin: 0 auto; padding: 14px 20px 20px; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
+
+/* ============ Buton de temă (rotund, fix în colț) ============ */
+.theme-toggle {
+  position: fixed; left: 20px; bottom: 20px; z-index: 60;
+  display: grid; place-items: center; width: 54px; height: 54px; padding: 0;
+  border-radius: 50%; border: 2px solid var(--surface); background: var(--ink); color: #fff;
+  box-shadow: 0 4px 14px rgba(20, 27, 45, .3); cursor: pointer;
+  transition: transform .2s var(--ease), background-color .3s, box-shadow .2s;
+}
+.theme-toggle:hover { transform: scale(1.08) rotate(-6deg); box-shadow: 0 6px 20px rgba(20, 27, 45, .38); }
+.theme-toggle:active { transform: scale(.96); }
+.theme-toggle__icon { display: grid; place-items: center; animation: icon-swap .5s var(--ease); }
+@keyframes icon-swap { from { opacity: 0; transform: rotate(-90deg) scale(.4); } }
+
+/* tranziție lină a culorilor doar în momentul schimbării temei */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-anim body, html.theme-anim body *, html.theme-anim body *::before, html.theme-anim body *::after {
+    transition-property: background-color, color, border-color, fill, stroke, box-shadow !important;
+    transition-duration: .45s !important;
+    transition-timing-function: ease !important;
+  }
+}
+
 /* ============ Responsive ============ */
 /* tabletă: 2 scrisori pe rând */
 @media (max-width: 900px) {
   .letters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .footer__inner { grid-template-columns: 1fr 1fr; }
+  .footer__inner .footer__col:first-child { grid-column: 1 / -1; }
 }
 
 /* telefon: 1 pe rând; se extinde doar pe verticală (nu iese din ecran) */
 @media (max-width: 600px) {
   :root { --expand-x: 0px; --expand-y: 48px; --letter-h: 210px; }
   .page { padding-top: 22px; }
+  .footer__inner { grid-template-columns: 1fr; gap: 22px; padding-top: 28px; }
+  .footer__bottom { padding-bottom: 88px; } /* loc pentru butonul de temă */
+  .theme-toggle { left: 14px; bottom: 14px; width: 50px; height: 50px; }
   .letters { gap: 16px; }
   .header__inner { gap: 10px; }
   .nav { order: 3; flex-basis: 100%; }
@@ -364,3 +407,137 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* =====================================================================
+   TEMA DE CRĂCIUN  –  activă când <html data-theme="christmas">
+   Suprascrie doar ce diferă de designul neutru de mai sus.
+   ===================================================================== */
+:root[data-theme="christmas"] {
+  --bg: #edf2ef;
+  --surface: #fdfcfa;
+  --ink: #17261f;
+  --muted: #5b6e66;
+  --line: #d3ddd8;
+  --line-strong: #b6c5be;
+
+  --accent: #b3262e;
+  --accent-dark: #8f1d24;
+  --accent-soft: #f8e9ea;
+  --focus: rgba(224, 169, 59, 0.8);
+  --focus-soft: rgba(224, 169, 59, 0.38);
+
+  --font-display: 'Young Serif', Georgia, 'Times New Roman', serif;
+  --shadow: 0 1px 2px rgba(10, 41, 32, 0.08), 0 6px 18px rgba(10, 41, 32, 0.07);
+  --shadow-lg: 0 2px 4px rgba(10, 41, 32, 0.1), 0 20px 48px rgba(10, 41, 32, 0.22);
+
+  --xmas-green: #10392c;
+  --xmas-green-2: #1d5642;
+  --xmas-gold: #e0a93b;
+}
+
+:root[data-theme="christmas"] h1,
+:root[data-theme="christmas"] h2,
+:root[data-theme="christmas"] h3 { color: var(--xmas-green); font-weight: 400; letter-spacing: 0; }
+
+/* butoane */
+:root[data-theme="christmas"] .btn--spruce { background: var(--xmas-green); }
+:root[data-theme="christmas"] .btn--spruce:hover:not(:disabled) { background: var(--xmas-green-2); }
+:root[data-theme="christmas"] .btn--gold { background: var(--xmas-gold); color: var(--xmas-green); }
+:root[data-theme="christmas"] .btn--gold:hover { background: #ecbb55; color: var(--xmas-green); }
+:root[data-theme="christmas"] .btn--outline { border-color: var(--xmas-green); color: var(--xmas-green); background: transparent; }
+:root[data-theme="christmas"] .btn--outline:hover:not(:disabled) { background: var(--xmas-green); color: #fff; }
+:root[data-theme="christmas"] .btn--ghost-light { border-color: rgba(255, 255, 255, .35); color: #fff; }
+:root[data-theme="christmas"] .btn--ghost-light:hover { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .5); color: #fff; }
+:root[data-theme="christmas"] .link-btn { color: var(--xmas-green); }
+:root[data-theme="christmas"] .link-btn:hover { color: var(--accent); }
+:root[data-theme="christmas"] .link-btn--danger { color: var(--accent); }
+
+/* antet */
+:root[data-theme="christmas"] .header { background: var(--xmas-green); border-bottom: 4px solid var(--xmas-gold); color: #fff; }
+:root[data-theme="christmas"] .brand,
+:root[data-theme="christmas"] .brand:hover { color: #fff; font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; letter-spacing: 0; }
+:root[data-theme="christmas"] .brand__mark { background: var(--accent); color: #fff; border-radius: 50%; width: 34px; height: 34px; }
+:root[data-theme="christmas"] .nav a { color: rgba(255, 255, 255, .82); }
+:root[data-theme="christmas"] .nav a:hover { color: #fff; background: rgba(255, 255, 255, .1); }
+:root[data-theme="christmas"] .nav a.active { color: #fff; background: rgba(255, 255, 255, .16); }
+:root[data-theme="christmas"] .profile-chip,
+:root[data-theme="christmas"] .profile-chip:hover,
+:root[data-theme="christmas"] .profile-chip.active { color: #fff; }
+:root[data-theme="christmas"] .profile-chip:hover,
+:root[data-theme="christmas"] .profile-chip.active { background: rgba(255, 255, 255, .12); }
+:root[data-theme="christmas"] .profile-chip__role { color: var(--xmas-gold); }
+
+/* prima pagină */
+:root[data-theme="christmas"] .hero__count { color: var(--accent); }
+
+/* scrisorile: perforație colorată sus + ștampilă punctată */
+:root[data-theme="christmas"] .letter::before {
+  content: ''; display: block; flex: none; height: 6px; opacity: .85;
+  background: repeating-linear-gradient(90deg, var(--accent) 0 14px, var(--surface) 14px 20px, var(--xmas-green) 20px 34px, var(--surface) 34px 40px);
+}
+:root[data-theme="christmas"] .letter.is-open { border-color: var(--xmas-green); }
+:root[data-theme="christmas"] .letter__name { font-family: var(--font-display); font-weight: 400; color: var(--xmas-green); font-size: 1.2rem; }
+:root[data-theme="christmas"] .stamp { background: transparent; border: 2px dashed var(--accent); color: var(--accent); transform: rotate(-6deg); }
+:root[data-theme="christmas"] .stamp b { font-family: var(--font-display); font-weight: 400; font-size: 1.35rem; }
+:root[data-theme="christmas"] .letter__hint { background: #f8e9ea; }
+
+/* paginare */
+:root[data-theme="christmas"] .page-btn:hover:not(:disabled):not(.is-current) { border-color: var(--xmas-green); }
+:root[data-theme="christmas"] .page-btn.is-current { background: var(--xmas-green); border-color: var(--xmas-green); }
+
+/* formulare */
+:root[data-theme="christmas"] .form input:focus,
+:root[data-theme="christmas"] .form select:focus,
+:root[data-theme="christmas"] .form textarea:focus { border-color: var(--xmas-green); }
+
+/* toast, insigne, profil */
+:root[data-theme="christmas"] .toast { background: var(--xmas-green); border-left-color: var(--xmas-gold); }
+:root[data-theme="christmas"] .toast--success { border-left-color: #5fbf8a; }
+:root[data-theme="christmas"] .toast--error { background: var(--accent-dark); border-left-color: #ffb3b8; }
+:root[data-theme="christmas"] .badge--role-superadmin { background: var(--accent); border-color: var(--accent); color: #fff; }
+:root[data-theme="christmas"] .badge--role-receptionist { background: var(--xmas-gold); border-color: var(--xmas-gold); color: var(--xmas-green); }
+:root[data-theme="christmas"] .my-letter { border-left-color: var(--xmas-gold); }
+:root[data-theme="christmas"] .my-letter--done { border-left-color: #5fbf8a; }
+:root[data-theme="christmas"] .countdown { color: var(--xmas-green); }
+:root[data-theme="christmas"] .countdown--urgent { color: var(--accent); }
+
+/* administrare */
+:root[data-theme="christmas"] .tile { background: var(--xmas-green); border-color: var(--xmas-green); color: #fff; }
+:root[data-theme="christmas"] .tile:hover { background: var(--xmas-green-2); border-color: var(--xmas-green-2); }
+:root[data-theme="christmas"] .tile__title { font-family: var(--font-display); font-weight: 400; }
+:root[data-theme="christmas"] .tile__desc { color: rgba(255, 255, 255, .75); }
+:root[data-theme="christmas"] .letter-detail__wish { border-left-color: var(--accent); background: #fff; }
+
+/* evenimente */
+:root[data-theme="christmas"] .event__date { background: var(--xmas-green); }
+:root[data-theme="christmas"] .event__date b { font-family: var(--font-display); font-weight: 400; }
+:root[data-theme="christmas"] .event__date span { color: var(--xmas-gold); }
+:root[data-theme="christmas"] .event--past .event__date { background: var(--muted); }
+:root[data-theme="christmas"] .events-strip { background: var(--xmas-green); border-color: var(--xmas-green); border-bottom: 4px solid var(--xmas-gold); color: #fff; }
+:root[data-theme="christmas"] .events-strip__head h2 { color: #fff; }
+:root[data-theme="christmas"] .events-strip__head a { color: var(--xmas-gold); }
+:root[data-theme="christmas"] .events-strip__item { background: rgba(255, 255, 255, .09); color: #fff; }
+:root[data-theme="christmas"] .events-strip__item:hover { background: rgba(255, 255, 255, .17); color: #fff; }
+:root[data-theme="christmas"] .events-strip__item .muted { color: rgba(255, 255, 255, .7); }
+:root[data-theme="christmas"] .events-strip__date { color: var(--xmas-gold); }
+
+/* bara de acces rapid */
+:root[data-theme="christmas"] .appbar__item:hover { border-color: var(--xmas-green); }
+:root[data-theme="christmas"] .appbar__icon { background: var(--accent); color: #fff; }
+:root[data-theme="christmas"] .appbar__item.active { background: var(--xmas-green); border-color: var(--xmas-green); color: #fff; }
+:root[data-theme="christmas"] .appbar__item.active .appbar__icon { background: var(--xmas-gold); color: var(--xmas-green); }
+:root[data-theme="christmas"] .appbar__item.active .appbar__text small { color: rgba(255, 255, 255, .75); }
+
+/* footer */
+:root[data-theme="christmas"] .footer { background: var(--xmas-green); border-top: 4px solid var(--xmas-gold); color: #fff; }
+:root[data-theme="christmas"] .footer__brand { font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; }
+:root[data-theme="christmas"] .footer__tagline,
+:root[data-theme="christmas"] .footer__title { color: rgba(255, 255, 255, .7); }
+:root[data-theme="christmas"] .footer__phone { color: #fff; }
+:root[data-theme="christmas"] .footer__phone:hover { color: var(--xmas-gold); }
+:root[data-theme="christmas"] .footer__social a { border-color: rgba(255, 255, 255, .4); color: #fff; }
+:root[data-theme="christmas"] .footer__social a:hover { background: var(--xmas-gold); border-color: var(--xmas-gold); color: var(--xmas-green); }
+:root[data-theme="christmas"] .footer__bottom { border-top-color: rgba(255, 255, 255, .18); color: rgba(255, 255, 255, .65); }
+
+/* butonul de temă */
+:root[data-theme="christmas"] .theme-toggle { background: var(--accent); border-color: var(--xmas-gold); color: #fff; }

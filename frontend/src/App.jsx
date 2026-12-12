@@ -1,7 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import Footer from './components/Footer.jsx';
 import Header from './components/Header.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import Spinner from './components/Spinner.jsx';
+import ThemeToggle from './components/ThemeToggle.jsx';
 import { useAuth } from './context/AuthContext.jsx';
 import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
@@ -35,7 +37,7 @@ export default function App() {
           <Route
             path="/crud"
             element={
-              <ProtectedRoute roles={['superadmin', 'moderator']}>
+              <ProtectedRoute roles={['superadmin']}>
                 <Crud />
               </ProtectedRoute>
             }
@@ -43,7 +45,7 @@ export default function App() {
           <Route
             path="/find-letter"
             element={
-              <ProtectedRoute roles={['receptioner']}>
+              <ProtectedRoute roles={['receptionist']}>
                 <FindLetter />
               </ProtectedRoute>
             }
@@ -51,6 +53,8 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      <Footer />
+      <ThemeToggle />
     </>
   );
 }

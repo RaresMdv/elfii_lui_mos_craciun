@@ -110,7 +110,7 @@ function EventCard({ event, isAdmin, past, onEdit, onDelete, deleting, confirmin
 export default function Events() {
   const { user } = useAuth();
   const toast = useToast();
-  const isAdmin = ['superadmin', 'moderator'].includes(user?.role);
+  const isAdmin = user?.role === 'superadmin';
 
   const [events, setEvents] = useState(null);
   const [error, setError] = useState('');

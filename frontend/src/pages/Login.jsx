@@ -23,7 +23,7 @@ export default function Login() {
     try {
       const u = await login(form.username.trim(), form.parola);
       // Fiecare rol pornește de la pagina lui de lucru
-      const home = u.role === 'receptioner' ? '/find-letter' : u.role === 'superadmin' ? '/crud' : from;
+      const home = u.role === 'receptionist' ? '/find-letter' : u.role === 'superadmin' ? '/crud' : from;
       navigate(home, { replace: true });
     } catch (err) {
       setError(err.message);
