@@ -146,3 +146,11 @@ class LetterRepository:
                 (letter_id,)
             )
             return cur.rowcount > 0
+
+    def get_all(self) -> list[Letter]:
+        with get_db_cursor() as cur:
+            cur.execute(
+                "SELECT id, nume, varsta, gen, descriere, status, user_id, claimed_at FROM letters ORDER BY id ASC"
+            )
+            return [Letter(**row) for row in cur.fetchall()]
+
