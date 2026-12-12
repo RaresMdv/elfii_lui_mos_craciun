@@ -22,7 +22,7 @@ export default function Header() {
         <nav className="nav" aria-label="Navigare principală">
           <NavLink to="/" end>Scrisori</NavLink>
           <NavLink to="/events">Evenimente</NavLink>
-          {user?.role === 'superadmin' && <NavLink to="/crud">Administrare</NavLink>}
+          {['superadmin', 'moderator'].includes(user?.role) && <NavLink to="/crud">Administrare</NavLink>}
           {user?.role === 'receptioner' && <NavLink to="/find-letter">Caută scrisoare</NavLink>}
         </nav>
 

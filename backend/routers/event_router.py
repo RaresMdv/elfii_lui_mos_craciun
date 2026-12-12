@@ -1,6 +1,6 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, Query
-from core.security import require_superadmin
+from core.security import require_staff
 from domain.event import Event, EventCreate, EventUpdate
 from domain.user import User
 from repositories.event_repository import EventRepository
@@ -34,7 +34,7 @@ def get_event(event_id: int, service: EventService = Depends(get_event_service))
 @router.post("", response_model=Event, status_code=201)
 def create_event(
     data: EventCreate,
-    _: User = Depends(require_superadmin),
+    _: User = Depends(require_staff),
     service: EventService = Depends(get_event_service),
 ):
     return service.create_event(data)
@@ -44,7 +44,7 @@ def create_event(
 def update_event(
     event_id: int,
     data: EventUpdate,
-    _: User = Depends(require_superadmin),
+    _: User = Depends(require_staff),
     service: EventService = Depends(get_event_service),
 ):
     return service.update_event(event_id, data)
@@ -53,7 +53,7 @@ def update_event(
 @router.delete("/{event_id}")
 def delete_event(
     event_id: int,
-    _: User = Depends(require_superadmin),
+    _: User = Depends(require_staff),
     service: EventService = Depends(get_event_service),
 ):
     return service.delete_event(event_id)

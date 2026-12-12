@@ -23,11 +23,27 @@ export default function Home() {
   const [claimingId, setClaimingId] = useState(null);
   const [loginPromptId, setLoginPromptId] = useState(null);
   const [events, setEvents] = useState([]);
+  const [needs, setNeeds] = useState([]);
 
   // Evenimentele apropiate sunt publice; dacă nu se încarcă, pagina funcționează normal fără ele.
   useEffect(() => {
     api.listEvents({ upcomingOnly: true, limit: 3 }).then(setEvents).catch(() => {});
+    api.listNeeds().then(setNeeds).catch(() => {});
   }, []);
+
+  const handleDonate = async (needId) => {
+  if (!user) {
+    toast.error('Autentifică-te ca să poți contribui la o necesitate.');
+    return;
+  }
+  try {
+    const updated = await api.donateNeed(needId, 1);
+    setNeeds((prev) => prev.map((n) => (n.id === needId ? updated : n)));
+    toast.success('Mulțumim! Contribuția ta a fost înregistrată.');
+  } catch (e) {
+    toast.error(e.message);
+  }
+};
 
   const load = useCallback(async (p) => {
     setLoading(true);
@@ -122,6 +138,43 @@ export default function Home() {
           </ul>
         </section>
       )}
+
+      <section style={{ marginTop: '2.5rem' }}>
+  <h2>Obiecte necesare & Donații</h2>
+  <p className="muted">Lucruri urgente de care au nevoie copiii și atelierul lui Moș Crăciun.</p>
+  {needs.length === 0 ? (
+    <p className="muted">Momentan nu sunt listate necesități suplimentare.</p>
+  ) : (
+    <div className="tiles" style={{ marginTop: '1rem' }}>
+      {needs.map((n) => {
+        const fulfilled = n.cantitate_donata >= n.cantitate_necesara;
+        return (
+          <article key={n.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span className="badge badge--unclaimed">{n.categorie}</span>
+              <span className="muted">
+                {n.letter_nume ? `Pentru ${n.letter_nume}` : 'Necesitate generală'}
+              </span>
+            </div>
+            <h3 style={{ margin: '0.25rem 0 0' }}>{n.titlu}</h3>
+            {n.descriere && <p className="muted">{n.descriere}</p>}
+            <p style={{ marginTop: 'auto', fontWeight: 600 }}>
+              Strânse: {n.cantitate_donata} / {n.cantitate_necesara} buc.
+            </p>
+            <button
+              type="button"
+              className={fulfilled ? 'btn btn--outline' : 'btn btn--holly'}
+              disabled={fulfilled}
+              onClick={() => handleDonate(n.id)}
+            >
+              {fulfilled ? 'Necesar îndeplinit ✓' : 'Donează 1 buc.'}
+            </button>
+          </article>
+        );
+      })}
+    </div>
+  )}
+</section>
 
       {error && (
         <div className="notice notice--error" role="alert">

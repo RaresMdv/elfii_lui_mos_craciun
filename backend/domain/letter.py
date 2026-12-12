@@ -12,18 +12,21 @@ class Letter(BaseModel):
     status: LetterStatus
     user_id: Optional[int] = None
     claimed_at: Optional[datetime] = None
+    image_url: str | None = None
 
 class LetterCreate(BaseModel):
     nume: str
     varsta: int = Field(gt=0, lt=18)
     gen: str
     descriere: str
+    image_url: str | None = None
 
 class LetterUpdate(BaseModel):
     nume: Optional[str] = None
     varsta: Optional[int] = Field(default=None, gt=0, lt=18)
     gen: Optional[str] = None
     descriere: Optional[str] = None
+    image_url: str | None = None
 
 class LetterOut(BaseModel):
     id: int
@@ -35,6 +38,7 @@ class LetterOut(BaseModel):
     user_id: Optional[int] = None
     claimed_at: Optional[datetime] = None
     expires_at: Optional[datetime] = None
+    image_url: str | None = None
 
 class PaginatedLetters(BaseModel):
     items: list[LetterOut]

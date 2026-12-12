@@ -35,7 +35,7 @@ export default function App() {
           <Route
             path="/crud"
             element={
-              <ProtectedRoute roles={['superadmin']}>
+              <ProtectedRoute roles={['superadmin', 'moderator']}>
                 <Crud />
               </ProtectedRoute>
             }
