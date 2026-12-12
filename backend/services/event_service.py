@@ -1,7 +1,8 @@
 import io
+from typing import Optional
 import qrcode
 from fastapi import HTTPException, status
-from domain.event import EventCreate, EventOut, OrganizerEventOut, RegistrationOut
+from domain.event import EventCreate, EventOut, EventUpdate, OrganizerEventOut, RegistrationOut
 from domain.user import User
 from repositories.event_repository import EventRepository
 
@@ -12,12 +13,34 @@ class EventService:
     def __init__(self, repo: EventRepository):
         self.repo = repo
 
+    def list_events(self, upcoming_only: bool = False, limit: Optional[int] = None) -> list[EventOut]:
+        rows = self.repo.list_events(upcoming_only, limit)
+        return [EventOut(**row) for row in rows]
+
+    def get_event(self, event_id: int) -> EventOut:
+        event = self.repo.get_event_by_id(event_id)
+        if not event or event["status"] != "approved":
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Evenimentul nu a fost găsit",
+            )
+        return EventOut(**event)
+
     def create_event(self, organizer_id: int, data: EventCreate) -> OrganizerEventOut:
-        created = self.repo.create_event(organizer_id, data, event_status="approved")
+        created = self.repo.create_event(data, organizer_id=organizer_id, event_status="approved")
         return OrganizerEventOut(**created)
 
+    def update_event(self, event_id: int, data: EventUpdate) -> OrganizerEventOut:
+        updated = self.repo.update_event(event_id, data)
+        if not updated:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Evenimentul nu a fost găsit",
+            )
+        return OrganizerEventOut(**updated)
+
     def propose_event(self, user_id: int, data: EventCreate) -> EventOut:
-        created = self.repo.create_event(user_id, data, event_status="pending")
+        created = self.repo.create_event(data, organizer_id=user_id, event_status="pending")
         created.pop("qr_token", None)
         created.pop("participants_count", None)
         return EventOut(**created)
@@ -27,7 +50,6 @@ class EventService:
         return [EventOut(**row) for row in rows]
 
     def get_pending_events(self) -> list[OrganizerEventOut]:
-        self.repo.delete_expired_events()
         rows = self.repo.get_pending_events()
         return [OrganizerEventOut(**row) for row in rows]
 
@@ -38,22 +60,19 @@ class EventService:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Evenimentul nu există",
             )
-
         updated = self.repo.update_event_status(event_id, new_status)
         return OrganizerEventOut(**updated)
 
     def get_my_organized_events(self, organizer_id: int) -> list[OrganizerEventOut]:
-        self.repo.delete_expired_events()
         rows = self.repo.get_events_by_organizer(organizer_id)
         return [OrganizerEventOut(**row) for row in rows]
 
     def generate_event_qr_png(self, event_id: int, current_user: User) -> io.BytesIO:
-        self.repo.delete_expired_events()
         event = self.repo.get_event_by_id(event_id)
         if not event:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Evenimentul nu există sau a expirat",
+                detail="Evenimentul nu există",
             )
 
         user_role = str(getattr(current_user.role, "value", current_user.role)).lower()
@@ -70,12 +89,11 @@ class EventService:
         return buffer
 
     def register_to_event(self, event_id: int, user_id: int) -> RegistrationOut:
-        self.repo.delete_expired_events()
         event = self.repo.get_event_by_id(event_id)
         if not event:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Evenimentul nu există sau a expirat",
+                detail="Evenimentul nu există",
             )
 
         if event["status"] != "approved":
@@ -118,7 +136,6 @@ class EventService:
         return {"message": "Înscrierea a fost anulată cu succes"}
 
     def get_my_registrations(self, user_id: int) -> list[RegistrationOut]:
-        self.repo.delete_expired_events()
         rows = self.repo.get_user_registrations(user_id)
         return [RegistrationOut(**row) for row in rows]
 
@@ -127,7 +144,7 @@ class EventService:
         if not event:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Evenimentul nu există",
+                detail="Evenimentul nu a fost găsit",
             )
 
         user_role = str(getattr(current_user.role, "value", current_user.role)).lower()
@@ -138,4 +155,4 @@ class EventService:
             )
 
         self.repo.delete_event(event_id)
-        return {"message": "Evenimentul a fost șters cu succes"}
+        return {"message": "Evenimentul a fost șters"}

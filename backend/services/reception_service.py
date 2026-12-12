@@ -16,10 +16,12 @@ class ReceptionService:
             ok = self.repo.mark_completed(letter_id)
         elif action == "canceled":
             ok = self.repo.cancel_claim(letter_id)
+        elif action == "extend":
+            ok = self.repo.extend_claim(letter_id)
         else:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Acțiune invalidă (folosește 'accepted' sau 'canceled')"
+                detail="Acțiune invalidă (folosește 'accepted', 'canceled' sau 'extend')"
             )
 
         if not ok:

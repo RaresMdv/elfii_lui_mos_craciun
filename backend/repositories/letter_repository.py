@@ -154,3 +154,18 @@ class LetterRepository:
             )
             return [Letter(**row) for row in cur.fetchall()]
 
+    def cancel_user_claim(self, letter_id: int, user_id: int) -> bool:
+        with get_db_cursor() as cur:
+            cur.execute(
+                """
+                UPDATE letters
+                SET status     = 'unclaimed',
+                    user_id    = NULL,
+                    claimed_at = NULL
+                WHERE id = %s
+                  AND user_id = %s
+                  AND status = 'claimed'
+                """,
+                (letter_id, user_id)
+            )
+            return cur.rowcount > 0

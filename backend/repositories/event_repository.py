@@ -1,20 +1,25 @@
 from typing import Optional
 from core.database import get_db_cursor
-from domain.event import EventCreate, UserProfileIn
+from domain.event import EventCreate, EventUpdate, UserProfileIn
+
+PUBLIC_EVENT_COLUMNS = """
+    id, organizer_id, title,
+    COALESCE(descriere, description, '') AS descriere,
+    COALESCE(locatie, location_name, '') AS locatie,
+    COALESCE(data, event_date) AS data,
+    category,
+    COALESCE(description, descriere, '') AS description,
+    COALESCE(location_name, locatie, '') AS location_name,
+    latitude, longitude,
+    COALESCE(event_date, data) AS event_date,
+    schedule_text, social_type, energy_level,
+    dopamine_tip, external_url, max_participants, status
+"""
+
+ADMIN_EVENT_COLUMNS = PUBLIC_EVENT_COLUMNS + ", qr_token::text AS qr_token"
 
 
 class EventRepository:
-    def delete_expired_events(self) -> int:
-        with get_db_cursor() as cur:
-            cur.execute(
-                """
-                DELETE FROM events
-                WHERE event_date IS NOT NULL
-                  AND event_date < NOW()
-                """
-            )
-            return cur.rowcount
-
     def upsert_profile(self, user_id: int, data: UserProfileIn, archetype: str) -> dict:
         with get_db_cursor() as cur:
             cur.execute(
@@ -38,7 +43,7 @@ class EventRepository:
                     user_id,
                     data.energy_level,
                     data.social_preference,
-                    data.preferred_categories,
+                    list(data.preferred_categories),
                     data.stress_trigger,
                     archetype,
                 ),
@@ -59,57 +64,79 @@ class EventRepository:
             row = cur.fetchone()
             return dict(row) if row else None
 
+    def list_events(self, upcoming_only: bool = False, limit: Optional[int] = None) -> list[dict]:
+        query = f"SELECT {PUBLIC_EVENT_COLUMNS} FROM events WHERE status = 'approved'"
+        params: list = []
+        if upcoming_only:
+            query += " AND COALESCE(data, event_date) >= NOW()"
+        query += " ORDER BY COALESCE(data, event_date) ASC NULLS LAST, id ASC"
+        if limit is not None:
+            query += " LIMIT %s"
+            params.append(limit)
+        with get_db_cursor() as cur:
+            cur.execute(query, params)
+            return [dict(row) for row in cur.fetchall()]
+
     def get_active_events(self, category: Optional[str] = None) -> list[dict]:
         with get_db_cursor() as cur:
             if category:
                 cur.execute(
-                    """
-                    SELECT id, organizer_id, title, category, description, location_name,
-                           latitude, longitude, event_date, schedule_text, social_type,
-                           energy_level, dopamine_tip, external_url, max_participants, status
+                    f"""
+                    SELECT {PUBLIC_EVENT_COLUMNS}
                     FROM events
-                    WHERE category = %s AND status = 'approved'
-                    ORDER BY event_date ASC NULLS LAST, id ASC
+                    WHERE category = %s
+                      AND status = 'approved'
+                      AND (COALESCE(event_date, data) IS NULL OR COALESCE(event_date, data) >= NOW())
+                    ORDER BY COALESCE(event_date, data) ASC NULLS LAST, id ASC
                     """,
                     (category,),
                 )
             else:
                 cur.execute(
-                    """
-                    SELECT id, organizer_id, title, category, description, location_name,
-                           latitude, longitude, event_date, schedule_text, social_type,
-                           energy_level, dopamine_tip, external_url, max_participants, status
+                    f"""
+                    SELECT {PUBLIC_EVENT_COLUMNS}
                     FROM events
                     WHERE status = 'approved'
-                    ORDER BY event_date ASC NULLS LAST, id ASC
+                      AND (COALESCE(event_date, data) IS NULL OR COALESCE(event_date, data) >= NOW())
+                    ORDER BY COALESCE(event_date, data) ASC NULLS LAST, id ASC
                     """
                 )
             return [dict(row) for row in cur.fetchall()]
 
-    def create_event(self, organizer_id: int, data: EventCreate, event_status: str = "approved") -> dict:
+    def create_event(
+        self,
+        data: EventCreate,
+        organizer_id: Optional[int] = None,
+        event_status: str = "approved",
+    ) -> dict:
+        desc = data.description or data.descriere or ""
+        loc = data.location_name or data.locatie or ""
+        dt = data.event_date or data.data
+
         with get_db_cursor() as cur:
             cur.execute(
-                """
+                f"""
                 INSERT INTO events (
-                    organizer_id, title, category, description, location_name,
+                    organizer_id, title, descriere, locatie, data,
+                    category, description, location_name,
                     latitude, longitude, event_date, schedule_text, social_type,
                     energy_level, dopamine_tip, external_url, max_participants, status
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                RETURNING id, organizer_id, title, category, description, location_name,
-                          latitude, longitude, event_date, schedule_text, social_type,
-                          energy_level, dopamine_tip, external_url, max_participants, status,
-                          qr_token::text AS qr_token
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING {ADMIN_EVENT_COLUMNS}
                 """,
                 (
                     organizer_id,
                     data.title,
+                    desc,
+                    loc,
+                    dt,
                     data.category,
-                    data.description,
-                    data.location_name,
+                    desc,
+                    loc,
                     data.latitude,
                     data.longitude,
-                    data.event_date,
+                    dt,
                     data.schedule_text,
                     data.social_type,
                     data.energy_level,
@@ -123,17 +150,27 @@ class EventRepository:
             row["participants_count"] = 0
             return row
 
+    def update_event(self, event_id: int, data: EventUpdate) -> Optional[dict]:
+        fields = {k: v for k, v in data.model_dump().items() if v is not None}
+        if not fields:
+            return self.get_event_by_id(event_id)
+        set_clause = ", ".join(f"{k} = %s" for k in fields)
+        with get_db_cursor() as cur:
+            cur.execute(
+                f"UPDATE events SET {set_clause} WHERE id = %s RETURNING {ADMIN_EVENT_COLUMNS}",
+                list(fields.values()) + [event_id],
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            res = dict(row)
+            res["participants_count"] = self.count_active_registrations(event_id)
+            return res
+
     def get_event_by_id(self, event_id: int) -> Optional[dict]:
         with get_db_cursor() as cur:
             cur.execute(
-                """
-                SELECT id, organizer_id, title, category, description, location_name,
-                       latitude, longitude, event_date, schedule_text, social_type,
-                       energy_level, dopamine_tip, external_url, max_participants, status,
-                       qr_token::text AS qr_token
-                FROM events
-                WHERE id = %s
-                """,
+                f"SELECT {ADMIN_EVENT_COLUMNS} FROM events WHERE id = %s",
                 (event_id,),
             )
             row = cur.fetchone()
@@ -143,8 +180,16 @@ class EventRepository:
         with get_db_cursor() as cur:
             cur.execute(
                 """
-                SELECT e.id, e.organizer_id, e.title, e.category, e.description, e.location_name,
-                       e.latitude, e.longitude, e.event_date, e.schedule_text, e.social_type,
+                SELECT e.id, e.organizer_id, e.title,
+                       COALESCE(e.descriere, e.description, '') AS descriere,
+                       COALESCE(e.locatie, e.location_name, '') AS locatie,
+                       COALESCE(e.data, e.event_date) AS data,
+                       e.category,
+                       COALESCE(e.description, e.descriere, '') AS description,
+                       COALESCE(e.location_name, e.locatie, '') AS location_name,
+                       e.latitude, e.longitude,
+                       COALESCE(e.event_date, e.data) AS event_date,
+                       e.schedule_text, e.social_type,
                        e.energy_level, e.dopamine_tip, e.external_url, e.max_participants, e.status,
                        e.qr_token::text AS qr_token,
                        COUNT(r.id) FILTER (WHERE r.status IN ('registered', 'attended')) AS participants_count
@@ -161,11 +206,8 @@ class EventRepository:
     def get_pending_events(self) -> list[dict]:
         with get_db_cursor() as cur:
             cur.execute(
-                """
-                SELECT id, organizer_id, title, category, description, location_name,
-                       latitude, longitude, event_date, schedule_text, social_type,
-                       energy_level, dopamine_tip, external_url, max_participants, status,
-                       qr_token::text AS qr_token
+                f"""
+                SELECT {ADMIN_EVENT_COLUMNS}
                 FROM events
                 WHERE status = 'pending'
                 ORDER BY created_at DESC
@@ -176,10 +218,8 @@ class EventRepository:
     def get_user_proposals(self, user_id: int) -> list[dict]:
         with get_db_cursor() as cur:
             cur.execute(
-                """
-                SELECT id, organizer_id, title, category, description, location_name,
-                       latitude, longitude, event_date, schedule_text, social_type,
-                       energy_level, dopamine_tip, external_url, max_participants, status
+                f"""
+                SELECT {PUBLIC_EVENT_COLUMNS}
                 FROM events
                 WHERE organizer_id = %s
                 ORDER BY created_at DESC
@@ -191,14 +231,11 @@ class EventRepository:
     def update_event_status(self, event_id: int, new_status: str) -> Optional[dict]:
         with get_db_cursor() as cur:
             cur.execute(
-                """
+                f"""
                 UPDATE events
                 SET status = %s
                 WHERE id = %s
-                RETURNING id, organizer_id, title, category, description, location_name,
-                          latitude, longitude, event_date, schedule_text, social_type,
-                          energy_level, dopamine_tip, external_url, max_participants, status,
-                          qr_token::text AS qr_token
+                RETURNING {ADMIN_EVENT_COLUMNS}
                 """,
                 (new_status, event_id),
             )
@@ -245,7 +282,14 @@ class EventRepository:
             )
             reg = dict(cur.fetchone())
             cur.execute(
-                "SELECT title, location_name, schedule_text, event_date FROM events WHERE id = %s",
+                """
+                SELECT title,
+                       COALESCE(location_name, locatie, '') AS location_name,
+                       schedule_text,
+                       COALESCE(event_date, data) AS event_date
+                FROM events
+                WHERE id = %s
+                """,
                 (event_id,),
             )
             ev = cur.fetchone()
@@ -276,8 +320,11 @@ class EventRepository:
         with get_db_cursor() as cur:
             cur.execute(
                 """
-                SELECT r.id, r.event_id, e.title AS event_title, e.location_name,
-                       e.schedule_text, e.event_date, r.status, r.registered_at
+                SELECT r.id, r.event_id, e.title AS event_title,
+                       COALESCE(e.location_name, e.locatie, '') AS location_name,
+                       e.schedule_text,
+                       COALESCE(e.event_date, e.data) AS event_date,
+                       r.status, r.registered_at
                 FROM event_registrations r
                 JOIN events e ON e.id = r.event_id
                 WHERE r.user_id = %s AND r.status != 'canceled'

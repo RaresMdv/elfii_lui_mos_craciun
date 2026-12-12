@@ -41,3 +41,11 @@ def claim_letter(
     service: LetterService = Depends(get_letter_service)
 ):
     return service.claim_letter(letter_id, current_user.id)
+
+@router.post("/{letter_id}/cancel")
+def cancel_letter_claim(
+    letter_id: int,
+    current_user: User = Depends(get_current_user),
+    service: LetterService = Depends(get_letter_service)
+):
+    return service.cancel_claim(letter_id, current_user.id)
