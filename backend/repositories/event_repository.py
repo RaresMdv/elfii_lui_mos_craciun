@@ -1,27 +1,53 @@
 from typing import Optional
-from core.database import get_db_cursor
-from domain.event import Event, EventCreate, EventUpdate
 
-COLUMNS = "id, title, descriere, locatie, data"
+from core.database import get_db_cursor
+from domain.event import Event, EventCreate, EventPeriod
+
+# Un eveniment fără dată de sfârșit se consideră încheiat imediat după ora de început.
+END_EXPR = "COALESCE(data_sfarsit, data)"
+STATUS_EXPR = f"""
+    CASE
+        WHEN data > NOW() THEN 'upcoming'
+        WHEN {END_EXPR} >= NOW() THEN 'ongoing'
+        ELSE 'past'
+    END AS status
+"""
+COLUMNS = f"""
+    id, title, COALESCE(descriere, '') AS descriere, COALESCE(locatie, '') AS locatie,
+    data, data_sfarsit, image_url, created_at, {STATUS_EXPR}
+"""
+
+PERIOD_FILTERS = {
+    EventPeriod.PRESENT: (f"data IS NOT NULL AND {END_EXPR} >= NOW()", "data ASC, id ASC"),
+    EventPeriod.PAST: (f"data IS NOT NULL AND {END_EXPR} < NOW()", "data DESC, id DESC"),
+    EventPeriod.ALL: ("data IS NOT NULL", "data DESC, id DESC"),
+}
+
+# Coloanele care pot fi modificate prin update (whitelist explicit pentru SQL dinamic)
+UPDATABLE = ("title", "descriere", "locatie", "data", "data_sfarsit", "image_url")
 
 
 class EventRepository:
-    def list(self, upcoming_only: bool = False, limit: Optional[int] = None) -> list[Event]:
-        query = f"SELECT {COLUMNS} FROM events"
+    def list(self, period: EventPeriod, limit: Optional[int] = None, offset: int = 0) -> tuple[list[Event], int]:
+        where, order = PERIOD_FILTERS[period]
+        query = f"SELECT {COLUMNS} FROM events WHERE {where} ORDER BY {order}"
         params: list = []
-        if upcoming_only:
-            query += " WHERE data >= NOW()"
-        query += " ORDER BY data ASC, id ASC"
         if limit is not None:
             query += " LIMIT %s"
             params.append(limit)
+        if offset:
+            query += " OFFSET %s"
+            params.append(offset)
         with get_db_cursor() as cur:
             cur.execute(query, params)
-            return [Event(**row) for row in cur.fetchall()]
+            items = [Event(**row) for row in cur.fetchall()]
+            cur.execute(f"SELECT COUNT(*) AS total FROM events WHERE {where}")
+            total = cur.fetchone()["total"]
+        return items, total
 
     def get_by_id(self, event_id: int) -> Optional[Event]:
         with get_db_cursor() as cur:
-            cur.execute(f"SELECT {COLUMNS} FROM events WHERE id = %s", (event_id,))
+            cur.execute(f"SELECT {COLUMNS} FROM events WHERE id = %s AND data IS NOT NULL", (event_id,))
             row = cur.fetchone()
             return Event(**row) if row else None
 
@@ -29,19 +55,18 @@ class EventRepository:
         with get_db_cursor() as cur:
             cur.execute(
                 f"""
-                INSERT INTO events (title, descriere, locatie, data)
-                VALUES (%s, %s, %s, %s)
+                INSERT INTO events (title, descriere, locatie, data, data_sfarsit, image_url)
+                VALUES (%s, %s, %s, %s, %s, %s)
                 RETURNING {COLUMNS}
                 """,
-                (data.title, data.descriere, data.locatie, data.data),
+                (data.title, data.descriere, data.locatie, data.data, data.data_sfarsit, data.image_url),
             )
             return Event(**cur.fetchone())
 
-    def update(self, event_id: int, data: EventUpdate) -> Optional[Event]:
-        fields = {k: v for k, v in data.model_dump().items() if v is not None}
+    def update(self, event_id: int, fields: dict) -> Optional[Event]:
+        fields = {k: v for k, v in fields.items() if k in UPDATABLE}
         if not fields:
             return self.get_by_id(event_id)
-        # cheile vin din modelul Pydantic (nu din input-ul utilizatorului), deci f-string e sigur aici
         set_clause = ", ".join(f"{k} = %s" for k in fields)
         with get_db_cursor() as cur:
             cur.execute(

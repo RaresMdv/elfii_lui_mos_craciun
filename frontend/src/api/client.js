@@ -78,12 +78,13 @@ export const api = {
     cancelLetter: (id) => request(`/letters/${id}/cancel`, {method: 'POST'}),
 
     // --- Evenimente
-    listEvents: ({upcomingOnly = false, limit} = {}) => {
-        const params = new URLSearchParams();
-        if (upcomingOnly) params.set('upcoming_only', 'true');
+    // period: 'present' (în desfășurare + viitoare) | 'past' (trecute) | 'all'
+    // Răspuns: { items: [...], total }
+    listEvents: ({period = 'all', limit, offset = 0} = {}) => {
+        const params = new URLSearchParams({period});
         if (limit) params.set('limit', String(limit));
-        const qs = params.toString();
-        return request(`/events${qs ? `?${qs}` : ''}`, {auth: false});
+        if (offset) params.set('offset', String(offset));
+        return request(`/events?${params}`, {auth: false});
     },
     getEvent: (id) => request(`/events/${id}`, {auth: false}),
     createEvent: (data) => request('/events', {method: 'POST', body: data}),

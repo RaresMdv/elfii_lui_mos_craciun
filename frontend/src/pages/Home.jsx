@@ -27,7 +27,7 @@ export default function Home() {
 
   // Evenimentele apropiate sunt publice; dacă nu se încarcă, pagina funcționează normal fără ele.
   useEffect(() => {
-    api.listEvents({ upcomingOnly: true, limit: 3 }).then(setEvents).catch(() => {});
+    api.listEvents({ period: 'present', limit: 3 }).then((res) => setEvents(res.items)).catch(() => {});
     api.listNeeds().then(setNeeds).catch(() => {});
   }, []);
 
@@ -128,8 +128,10 @@ export default function Home() {
           <ul className="events-strip__list">
             {events.map((ev) => (
               <li key={ev.id}>
-                <Link to="/events" className="events-strip__item">
-                  <span className="events-strip__date">{formatEventDate(ev.data)}</span>
+                <Link to={`/events/${ev.id}`} className="events-strip__item">
+                  <span className="events-strip__date">
+                    {ev.status === 'ongoing' ? 'În desfășurare acum' : formatEventDate(ev.data)}
+                  </span>
                   <strong>{ev.title}</strong>
                   <span className="muted">{ev.locatie}</span>
                 </Link>

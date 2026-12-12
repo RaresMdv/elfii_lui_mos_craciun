@@ -1,7 +1,9 @@
 from typing import Optional
+
 from fastapi import APIRouter, Depends, Query
+
 from core.security import require_staff
-from domain.event import Event, EventCreate, EventUpdate
+from domain.event import Event, EventCreate, EventList, EventPeriod, EventUpdate
 from domain.user import User
 from repositories.event_repository import EventRepository
 from services.event_service import EventService
@@ -15,13 +17,14 @@ def get_event_service() -> EventService:
 
 # --- Public (fără autentificare) ---
 
-@router.get("", response_model=list[Event])
+@router.get("", response_model=EventList)
 def list_events(
-    upcoming_only: bool = False,
+    period: EventPeriod = Query(EventPeriod.ALL, description="present = în desfășurare + viitoare, past = trecute"),
     limit: Optional[int] = Query(None, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     service: EventService = Depends(get_event_service),
 ):
-    return service.list_events(upcoming_only, limit)
+    return service.list_events(period, limit, offset)
 
 
 @router.get("/{event_id}", response_model=Event)
@@ -29,7 +32,7 @@ def get_event(event_id: int, service: EventService = Depends(get_event_service))
     return service.get_event(event_id)
 
 
-# --- Doar Moș Crăciun (superadmin) ---
+# --- Administrare: Moș Crăciun (superadmin) și moderatori ---
 
 @router.post("", response_model=Event, status_code=201)
 def create_event(

@@ -5,6 +5,7 @@ __pycache__/
 .idea/
 .vscode/
 node_modules/
+dist/
 .env
 *.zip
 backend/uploads/

@@ -1,25 +1,63 @@
-# Modificări – cancel letter, evenimente, extend 24h
+# Modificări
 
-Copiază folderele `backend/` și `frontend/` peste repo (păstrează căile). Dacă ai modificat între timp
-fișierele marcate [M], compară-le înainte (`git diff`) în loc să le suprascrii orbește.
+## Evenimente (complet)
 
-## Backend
-- [N] `domain/event.py`, `repositories/event_repository.py`, `services/event_service.py`, `routers/event_router.py`
-- [N] `core/migrations.py` – creează automat tabela `events` la pornire (nu trebuie SQL manual)
-- [M] `main.py` – `ensure_schema()` în lifespan + `include_router(event_router)`
-- [M] `repositories/letter_repository.py` – `cancel_claim_by_user`, `extend_claim`
-- [M] `services/letter_service.py` – `cancel_letter`
-- [M] `routers/letter_router.py` – `POST /letters/{id}/cancel`
-- [M] `services/reception_service.py` – acțiunea `extend` (+24h)
+Administratorii (Moș Crăciun / `superadmin`) și moderatorii pot crea, edita și șterge evenimente.
+Oricine (chiar și fără cont) vede evenimentele **actuale** (în desfășurare + viitoare) și pe cele **trecute**.
 
-## API nou
-| Metodă | Rută | Cine |
-|---|---|---|
-| POST | `/letters/{id}/cancel` | elful care deține scrisoarea |
-| GET | `/events?upcoming_only=&limit=` , `/events/{id}` | public |
-| POST / PUT / DELETE | `/events`, `/events/{id}` | superadmin |
-| PATCH | `/receptioner/orders/{id}` `{"action":"extend"}` | receptioner |
+### Cum se decide dacă un eveniment e actual sau trecut
+Statusul se calculează în baza de date față de `NOW()`, deci nu depinde de ceasul browserului:
 
-## Frontend
-- [N] `src/pages/Events.jsx` (`/events`, public; admin: creare/editare/ștergere)
-- [M] `api/client.js`, `utils/format.js`, `App.jsx`, `components/Header.jsx`, `pages/Home.jsx` (evenimente apropiate), `pages/Profile.jsx` (buton „Renunță la scrisoare”), `styles/index.css`
+| Status | Condiție |
+|---|---|
+| `upcoming` – Urmează | `data` > acum |
+| `ongoing` – În desfășurare | `data` ≤ acum ≤ `data_sfarsit` |
+| `past` – Încheiat | `data_sfarsit` (sau `data`, dacă nu are sfârșit) < acum |
+
+### API
+| Metodă | Rută | Cine | Detalii |
+|---|---|---|---|
+| GET | `/events?period=present\|past\|all&limit=&offset=` | public | răspuns `{ items, total }`; `present` = cele mai apropiate primele, `past` = cele mai recente primele |
+| GET | `/events/{id}` | public | |
+| POST | `/events` | superadmin, moderator | `title`, `descriere`, `locatie`, `data`, opțional `data_sfarsit`, `image_url` |
+| PUT | `/events/{id}` | superadmin, moderator | actualizare parțială; `data_sfarsit` / `image_url` pot fi trimise `null` ca să fie șterse |
+| DELETE | `/events/{id}` | superadmin, moderator | |
+
+Validări: data de sfârșit nu poate fi înaintea celei de început (422).
+
+### Bază de date
+`core/migrations.py` rulează la pornire și e idempotentă: creează tabela `events` sau o aduce la zi
+(`data_sfarsit`, `image_url`, `created_at`, index pe `data`). Dacă tabela a fost creată de o versiune mai veche
+(ex. coloane `description` / `location_name` / `event_date`), valorile sunt copiate în coloanele noi și
+constrângerile NOT NULL ale coloanelor nefolosite sunt relaxate. Nu se șterge nimic.
+
+### Frontend
+- `/events` – tab-uri **Actuale** / **Trecute** (cu număr de evenimente), badge de status, „Arată mai multe”;
+  pentru admin/moderator: „+ Eveniment nou”, Editează, Șterge.
+- `/events/:id` – pagină de detaliu (imagine, interval, locație, descriere) + editare/ștergere pentru admin.
+- Prima pagină – „Evenimente apropiate” (primele 3 actuale), cu link către detaliu.
+- Fișiere: `pages/Events.jsx`, `pages/EventDetail.jsx` [nou], `components/EventForm.jsx` [nou],
+  `api/client.js`, `utils/format.js`, `App.jsx`, `pages/Home.jsx`, `styles/index.css`.
+
+## Curățenie în repo
+- Șters `backend/backend/` – copie veche și duplicată a backend-ului (codul activ e în `backend/`).
+- Șters submodulul rupt `elfii_lui_mos_craciun` (repo-ul se referea la el însuși, fără `.gitmodules`).
+- `requirements.txt`: adăugat `python-multipart` (necesar pentru uploadul OCR – fără el serverul nu pornea);
+  `uvloop` se instalează doar pe Linux/macOS (nu există pe Windows).
+- `main.py`: eliminat importul duplicat al routerelor.
+
+## Pornire
+```bash
+cd backend
+pip install -r requirements.txt
+uvicorn main:app --reload        # http://localhost:8000/docs
+
+cd frontend
+npm install
+npm run dev                      # http://localhost:5173
+```
+
+## Istoric anterior
+- `POST /letters/{id}/cancel` – elful renunță la scrisoarea rezervată.
+- `PATCH /receptioner/orders/{id}` `{"action":"extend"}` – prelungire +24h.
+- Upload scrisori prin OCR, rol `moderator`, necesități și donații.
