@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { BASE_URL, api } from '../api/client.js';
 import Modal from '../components/Modal.jsx';
 import Spinner from '../components/Spinner.jsx';
+import WhiswellOcrLoader from '../components/WhiswellOcrLoader.jsx';
+import { useBrandTheme } from '../components/WhiswellLogo.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { STATUS_LABELS, genderLabel } from '../utils/format.js';
 
@@ -11,11 +13,6 @@ const GENDERS = [
 ];
 
 const NEED_CATEGORIES = ['Haine', 'Încălțăminte', 'Jucării', 'Rechizite', 'Alimente', 'Altele'];
-
-const ROLE_LABELS = {
-  user: 'Elf',
-  receptionist: 'Receptionist',
-};
 
 function useSubmit(onDone) {
   const [busy, setBusy] = useState(false);
@@ -37,6 +34,7 @@ function useSubmit(onDone) {
 
 function ModifyCredentialsForm({ onDone }) {
   const toast = useToast();
+  const { isBasic, roles } = useBrandTheme();
   const [username, setUsername] = useState('');
   const [role, setRole] = useState('receptionist');
   const { busy, error, run } = useSubmit(onDone);
@@ -48,9 +46,15 @@ function ModifyCredentialsForm({ onDone }) {
       const matches = await api.searchUsers(name);
       const target = matches.find((u) => u.username.toLowerCase() === name.toLowerCase());
       if (!target) throw new Error(`Nu există niciun utilizator cu username-ul „${name}”.`);
-      if (target.role === 'superadmin') throw new Error('Rolul lui Moș Crăciun nu poate fi modificat.');
+      if (target.role === 'superadmin') {
+        throw new Error(
+          isBasic
+            ? 'Rolul de Administrator nu poate fi modificat.'
+            : 'Rolul lui Moș Crăciun nu poate fi modificat.'
+        );
+      }
       const updated = await api.setUserRole(target.id, role);
-      toast.success(`${updated.username} este acum ${ROLE_LABELS[role] || role}.`);
+      toast.success(`${updated.username} este acum ${roles[role] || role}.`);
     });
   };
 
@@ -64,8 +68,8 @@ function ModifyCredentialsForm({ onDone }) {
       <label>
         Rol nou
         <select value={role} onChange={(e) => setRole(e.target.value)}>
-          <option value="user">Elf</option>
-          <option value="receptionist">Receptionist</option>
+          <option value="user">{roles.user}</option>
+          <option value="receptionist">{roles.receptionist}</option>
         </select>
       </label>
       <button className="btn btn--holly" disabled={busy}>{busy ? 'Se aplică…' : 'Aplică'}</button>
@@ -111,7 +115,7 @@ function LetterFields({ values, setValues, required }) {
         Poză scrisoare (opțional — extrage automat textul prin OCR)
         <input type="file" accept="image/*" onChange={handleImageUpload} disabled={ocrBusy} />
       </label>
-      {ocrBusy && <p className="muted">Se procesează imaginea prin OCR…</p>}
+      {ocrBusy && <WhiswellOcrLoader />}
       {values.image_url && (
         <div style={{ marginBottom: '0.5rem' }}>
           <img
@@ -342,21 +346,20 @@ function AddNeedForm({ onDone }) {
   );
 }
 
-const ALL_ACTIONS = [
-  { key: 'credentials', title: 'Modifică credențiale', desc: 'Fă un utilizator elf sau receptionist.', Form: ModifyCredentialsForm },
-  { key: 'add', title: 'Adaugă scrisoare', desc: 'Încarcă o poză OCR sau adaugă manual o scrisoare.', Form: AddLetterForm },
-  { key: 'modify', title: 'Modifică scrisoare', desc: 'Corectează nume, vârstă, gen sau descriere.', Form: ModifyLetterForm },
-  { key: 'erase', title: 'Șterge scrisoare', desc: 'Elimină o scrisoare din baza de date.', Form: EraseLetterForm },
-  { key: 'add-need', title: 'Adaugă necesitate', desc: 'Publică un obiect necesar pentru donații.', Form: AddNeedForm },
-];
-
 export default function Crud() {
   const toast = useToast();
+  const { credentialsDescription } = useBrandTheme();
   const [active, setActive] = useState(null);
   const [letters, setLetters] = useState(null);
   const [needs, setNeeds] = useState(null);
 
-  const actions = ALL_ACTIONS; // pagina e accesibilă doar superadminului (vezi ProtectedRoute)
+  const actions = [
+    { key: 'credentials', title: 'Modifică credențiale', desc: credentialsDescription, Form: ModifyCredentialsForm },
+    { key: 'add', title: 'Adaugă scrisoare', desc: 'Încarcă o poză OCR sau adaugă manual o scrisoare.', Form: AddLetterForm },
+    { key: 'modify', title: 'Modifică scrisoare', desc: 'Corectează nume, vârstă, gen sau descriere.', Form: ModifyLetterForm },
+    { key: 'erase', title: 'Șterge scrisoare', desc: 'Elimină o scrisoare din baza de date.', Form: EraseLetterForm },
+    { key: 'add-need', title: 'Adaugă necesitate', desc: 'Publică un obiect necesar pentru donații.', Form: AddNeedForm },
+  ];
 
   const loadAll = useCallback(async () => {
     try {

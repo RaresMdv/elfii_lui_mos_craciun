@@ -35,7 +35,7 @@ export default function Footer() {
     <footer className="footer">
       <div className="footer__inner">
         <div className="footer__col">
-          <strong className="footer__brand">{CONTACT.orgName}</strong>
+          <strong className="footer__brand">Whiswell</strong>
           <p className="footer__tagline">{CONTACT.tagline}</p>
         </div>
 

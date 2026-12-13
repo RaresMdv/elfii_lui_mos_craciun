@@ -1,10 +1,13 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { ROLE_LABELS } from '../utils/format.js';
+import WhiswellLogo, { useBrandTheme } from './WhiswellLogo.jsx';
 
 export default function Header() {
   const { user, logout } = useAuth();
+  const { roles } = useBrandTheme();
   const navigate = useNavigate();
+
+  const canAdmin = user?.role === 'superadmin' || user?.role === 'admin';
 
   const handleLogout = () => {
     logout();
@@ -12,35 +15,60 @@ export default function Header() {
   };
 
   return (
-    <header className="header">
-      <div className="header__inner">
-        <Link to="/" className="brand">
-          <span className="brand__mark" aria-hidden="true">✉</span>
-          Elfii lui Moș Crăciun
-        </Link>
+    <header className="whiswell-header">
+      <div className="whiswell-header__glow" aria-hidden="true" />
+      <div className="whiswell-header__inner">
+        <div className="whiswell-header__left">
+          <Link to="/" className="whiswell-header__brand">
+            <WhiswellLogo size={40} />
+          </Link>
 
-        <nav className="nav" aria-label="Navigare principală">
-          <NavLink to="/" end>Scrisori</NavLink>
-          <NavLink to="/events">Evenimente</NavLink>
-          {user?.role === 'superadmin' && <NavLink to="/crud">Administrare</NavLink>}
-          {user?.role === 'receptionist' && <NavLink to="/find-letter">Caută scrisoare</NavLink>}
-        </nav>
+          <nav className="whiswell-header__nav" aria-label="Navigare principală">
+            <NavLink to="/" end className="whiswell-header__link">
+              Scrisori
+            </NavLink>
+            <NavLink to="/events" className="whiswell-header__link">
+              Evenimente
+            </NavLink>
+            {canAdmin && (
+              <NavLink to="/admin" className="whiswell-header__link">
+                Administrare
+              </NavLink>
+            )}
+          </nav>
+        </div>
 
-        <div className="header__actions">
+        <div className="whiswell-header__actions">
           {user ? (
             <>
-              <NavLink to={`/profile/${user.id}`} className="profile-chip">
-                <span className="profile-chip__name">{user.username}</span>
-                <span className="profile-chip__role">{ROLE_LABELS[user.role]}</span>
-              </NavLink>
-              <button type="button" className="btn btn--ghost-light" onClick={handleLogout}>
+              <Link to="/profile" className="whiswell-header__user">
+                <span className="whiswell-header__user-name">{user.username}</span>
+                <span className="whiswell-header__user-role">
+                  {roles[user.role] || user.role}
+                </span>
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="whiswell-header__btn whiswell-header__btn--ghost"
+              >
                 Deconectare
               </button>
             </>
           ) : (
             <>
-              <Link to="/login" className="btn btn--ghost-light">Conectare</Link>
-              <Link to="/register" className="btn btn--gold">Creează cont</Link>
+              <Link
+                to="/login"
+                className="whiswell-header__btn whiswell-header__btn--ghost"
+              >
+                Conectare
+              </Link>
+              <Link
+                to="/register"
+                className="whiswell-header__btn whiswell-header__btn--primary"
+              >
+                Creează cont
+              </Link>
             </>
           )}
         </div>

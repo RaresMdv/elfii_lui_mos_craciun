@@ -14,8 +14,10 @@ import FindLetter from './pages/FindLetter.jsx';
 import Events from './pages/Events.jsx';
 
 export default function App() {
-  const { loading } = useAuth();
+  const { user, loading } = useAuth();
   if (loading) return <Spinner label="Se verifică sesiunea…" />;
+
+  const currentUserId = user?.id ?? user?.userId ?? user?.user_id ?? user?._id;
 
   return (
     <>
@@ -26,6 +28,18 @@ export default function App() {
           <Route path="/events" element={<Events />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                {currentUserId ? (
+                  <Navigate to={`/profile/${currentUserId}`} replace />
+                ) : (
+                  <Profile />
+                )}
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/profile/:profileId"
             element={
@@ -42,6 +56,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/admin" element={<Navigate to="/crud" replace />} />
           <Route
             path="/find-letter"
             element={
